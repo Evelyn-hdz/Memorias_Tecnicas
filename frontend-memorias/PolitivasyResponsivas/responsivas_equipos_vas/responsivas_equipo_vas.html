@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Responsivas Equipos VAS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input, textarea { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    textarea { resize: vertical; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; vertical-align: middle; }
+    th { background:#f1f5f9; text-align: left; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .muted { color:#64748b; font-size:.9em; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Responsiva VAS</h2>
+
+  <form id="vasForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre</label>
+      <input type="text" id="Nombre" name="Nombre" required />
+    </div>
+
+    <div>
+      <label>Versión</label>
+      <input type="number" id="Version" name="Version" required />
+    </div>
+
+    <div style="grid-column: 1 / -1;">
+      <label>Observaciones</label>
+      <textarea id="Observaciones" name="Observaciones" rows="3" placeholder="Notas, condiciones, alcance..."></textarea>
+    </div>
+
+    <div>
+      <label>Fecha</label>
+      <input type="date" id="Fecha" name="Fecha" required />
+    </div>
+
+    <div>
+      <label>Manual (PDF)</label>
+      <input type="file" id="manual" name="manual" accept="application/pdf" />
+      <div id="manualHelp" class="muted"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" type="submit">Guardar</button>
+      <button class="btn btn-danger" type="button" onclick="cancelar()">Cancelar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Responsivas VAS</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Versión</th>
+        <th>Fecha</th>
+        <th>Manual</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaVAS"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/responsivas/responsivas_equipos_vas';
+
+// Requiere que tu app haya guardado la sucursal activa en localStorage
+const sucursalId = localStorage.getItem('sucursal_id');
+
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../../Login/modulos/responsivas.html";
+}
+
+const form = document.getElementById('vasForm');
+const tablaBody = document.getElementById('tablaVAS');
+const editIdInput = document.getElementById('editId');
+const manualHelp = document.getElementById('manualHelp');
+
+async function cargarVAS() {
+  // Mejor servidor: filtrar por query param para no traer todo
+  const resp = await fetch(`${API_URL}?sucursal_id=${encodeURIComponent(sucursalId)}`);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    const fechaStr = e.Fecha ? new Date(e.Fecha).toLocaleDateString() : '-';
+    const verManual = e.ManualPath
+      ? `<a href="${API_URL}/${e.Id_responsiva}/manual" target="_blank" rel="noopener">Ver</a>`
+      : '<span class="muted">-</span>';
+
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_responsiva}</td>
+        <td>${e.Nombre}</td>
+        <td>${e.Version}</td>
+        <td>${fechaStr}</td>
+        <td>${verManual}</td>
+        <td>
+          <button onclick="editar(${e.Id_responsiva})">✏️</button>
+          <button onclick="eliminar(${e.Id_responsiva})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function editar(id) {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_responsiva;
+      Nombre.value = e.Nombre;
+      Version.value = e.Version;
+      Observaciones.value = e.Observaciones || '';
+
+      // yyyy-mm-dd para el input date
+      if (e.Fecha) {
+        const d = new Date(e.Fecha);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        Fecha.value = `${yyyy}-${mm}-${dd}`;
+      } else {
+        Fecha.value = '';
+      }
+
+      manualHelp.textContent = e.ManualPath ? 'Ya hay un manual cargado. Sube otro para reemplazarlo.' : 'Sin manual cargado.';
+    });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar esta responsiva?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargarVAS();
+}
+
+function cancelar() {
+  form.reset();
+  editIdInput.value = '';
+  manualHelp.textContent = '';
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(form);
+  // Enviar sucursal_id igual que en AccessPoint para vincularlo
+  formData.append('sucursal_id', sucursalId);
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, { method: 'PATCH', body: formData });
+  } else {
+    await fetch(API_URL, { method: 'POST', body: formData });
+  }
+
+  cancelar();
+  cargarVAS();
+};
+
+// Inicial
+cargarVAS();
+</script>
+
+</body>
+</html>

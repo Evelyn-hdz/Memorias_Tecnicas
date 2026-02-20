@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Fichas Técnicas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui; background: var(--bg); padding:20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { color:var(--primary); margin-bottom:15px; border-bottom:2px solid #e2e8f0; padding-bottom:8px; }
+    form { display:grid; grid-template-columns: repeat(2,1fr); gap:12px; }
+    label { font-weight:600; font-size:.9rem; color:#475569; }
+    input, textarea { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; }
+    textarea { resize:vertical; min-height:60px; }
+    .actions { grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background:var(--primary); color:#fff; }
+    .btn-secondary { background:var(--secondary); color:#fff; }
+    .btn-danger { background:var(--danger); color:#fff; }
+    .btn-outline { background:#fff; border:1px solid #cbd5e1; }
+    table { width:100%; border-collapse:collapse; font-size:13px; min-width:900px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; position:sticky; top:0; }
+    tr:hover { background:#f8fafc; }
+    .badge { background:#e2e8f0; padding:4px 10px; border-radius:999px; font-size:12px; }
+    .muted { color:#6b7280; font-size:12px; }
+    #mensaje { display:none; padding:12px; border-radius:8px; margin-bottom:15px; }
+  </style>
+</head>
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Ficha Técnica</h2>
+  <div id="mensaje"></div>
+
+  <form id="form" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre</label>
+      <input type="text" id="nombre" required />
+    </div>
+
+    <div>
+      <label>Versión</label>
+      <input type="text" id="version" required />
+    </div>
+
+    <div style="grid-column:1/-1;">
+      <label>Descripción</label>
+      <textarea id="descripcion"></textarea>
+    </div>
+
+    <div>
+      <label>Manual (PDF)</label>
+      <input type="file" id="manual" accept=".pdf,.docx" />
+      <div class="muted">Opcional</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+      <button type="button" class="btn btn-outline" id="btnCancelar">Cancelar</button>
+      <button type="button" class="btn btn-secondary" id="btnActualizar">Actualizar lista</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Fichas Técnicas</h2>
+
+  <input type="text" id="searchInput" placeholder="Filtrar..." />
+
+  <div style="overflow-x:auto;">
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Descripción</th>
+          <th>Versión</th>
+          <th>Actualizado</th>
+          <th>Sucursal</th>
+          <th>Manual</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000/firewall/ficha_tec';
+
+const sucursalId = localStorage.getItem('sucursal_id');
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../firewall.html";
+}
+
+const form = document.getElementById('form');
+const editId = document.getElementById('editId');
+const mensaje = document.getElementById('mensaje');
+let cache = [];
+
+function notify(msg, ok=true){
+  mensaje.textContent = msg;
+  mensaje.style.display = 'block';
+  mensaje.style.background = ok ? '#dcfce7' : '#fee2e2';
+  setTimeout(()=>mensaje.style.display='none',4000);
+}
+
+function resetForm(){
+  editId.value='';
+  form.reset();
+}
+
+async function loadData(){
+  const r = await fetch(`${API}?sucursal_id=${sucursalId}`);
+  cache = await r.json();
+  render(cache);
+}
+
+function nombreSucursal(s){
+  return s?.nombre ?? s?.Nombre ?? '';
+}
+
+function render(data){
+  const tbody = document.querySelector('#tabla tbody');
+  tbody.innerHTML='';
+  data.forEach(e=>{
+    tbody.innerHTML += `
+      <tr>
+        <td>${e.id}</td>
+        <td>${e.nombre}</td>
+        <td>${e.descripcion ?? '—'}</td>
+        <td><span class="badge">${e.versionTexto}</span></td>
+        <td>${e.fechaActualizacion ? new Date(e.fechaActualizacion).toLocaleString() : '—'}</td>
+        <td>${nombreSucursal(e.sucursal) || '—'}</td>
+        <td>${e.manual ? `<a href="${API}/${e.id}/manual" target="_blank">Ver</a>`:'—'}</td>
+        <td>
+          <button onclick="edit(${e.id})">Editar</button>
+          <button onclick="del(${e.id})">Borrar</button>
+        </td>
+      </tr>`;
+  });
+}
+
+form.onsubmit = async ev=>{
+  ev.preventDefault();
+  const id = editId.value;
+
+  if(id){
+    await fetch(`${API}/${id}`,{
+      method:'PATCH',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        nombre: nombre.value,
+        descripcion: descripcion.value,
+        version: version.value,
+        sucursal_id: parseInt(sucursalId)
+      })
+    });
+    notify('Actualizado');
+  }else{
+    const fd = new FormData();
+    fd.append('nombre',nombre.value);
+    fd.append('descripcion',descripcion.value);
+    fd.append('version',version.value);
+    fd.append('sucursal_id',sucursalId);
+    if(manual.files[0]) fd.append('manual',manual.files[0]);
+    await fetch(API,{method:'POST',body:fd});
+    notify('Creado');
+  }
+
+  resetForm();
+  loadData();
+};
+
+function edit(id){
+  const e = cache.find(x=>x.id===id);
+  if(!e) return;
+  editId.value=id;
+  nombre.value=e.nombre;
+  descripcion.value=e.descripcion ?? '';
+  version.value=e.versionTexto;
+}
+
+async function del(id){
+  if(confirm('¿Eliminar ficha técnica?')){
+    await fetch(`${API}/${id}`,{method:'DELETE'});
+    loadData();
+  }
+}
+
+document.getElementById('btnCancelar').onclick = resetForm;
+document.getElementById('btnActualizar').onclick = loadData;
+
+document.getElementById('searchInput').oninput = ev=>{
+  const q = ev.target.value.toLowerCase();
+  render(cache.filter(e=>`${e.nombre} ${e.descripcion ?? ''}`.toLowerCase().includes(q)));
+};
+
+loadData();
+</script>
+
+</body>
+</html>

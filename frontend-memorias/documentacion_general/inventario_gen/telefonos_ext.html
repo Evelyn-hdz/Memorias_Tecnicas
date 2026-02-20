@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Teléfonos de Extensión</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Teléfono Extensión</h2>
+
+  <form id="telForm">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>IP</label>
+      <input type="text" id="IP" name="IP" placeholder="Ej: 192.168.1.50" />
+    </div>
+
+    <div>
+      <label>No. Ext</label>
+      <input type="text" id="No_Ext" name="No_Ext" required />
+    </div>
+
+    <div>
+      <label>Usuario</label>
+      <input type="text" id="Usuario" name="Usuario" required />
+    </div>
+
+    <div>
+      <label>Área</label>
+      <input type="text" id="Area" name="Area" />
+    </div>
+
+    <div>
+      <label>Marca</label>
+      <input type="text" id="Marca" name="Marca" />
+    </div>
+
+    <div>
+      <label>Modelo</label>
+      <input type="text" id="Modelo" name="Modelo" />
+    </div>
+
+    <div>
+      <label>Tipo</label>
+      <input type="text" id="Tipo" name="Tipo" />
+    </div>
+
+    <div>
+      <label>Número de Serie</label>
+      <input type="text" id="NumeroSerie" name="NumeroSerie" />
+    </div>
+
+    <div>
+      <label>Activo</label>
+      <input type="text" id="Activo" name="Activo" placeholder="SI/NO o ACTIVO/INACTIVO" />
+    </div>
+
+    <div>
+      <label>Comentarios</label>
+      <input type="text" id="Comentarios" name="Comentarios" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Teléfonos de Extensión</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>No. Ext</th>
+        <th>Usuario</th>
+        <th>IP</th>
+        <th>Área</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaTEL"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/inventario/telefonos_ext';
+
+const sucursalId = localStorage.getItem('sucursal_id');
+
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('telForm');
+const tablaBody = document.getElementById('tablaTEL');
+const editIdInput = document.getElementById('editId');
+
+// Cargar lista
+async function cargarTEL() {
+  const resp = await fetch(`${API_URL}?sucursal_id=${encodeURIComponent(sucursalId)}`);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_Ext}</td>
+        <td>${e.No_Ext}</td>
+        <td>${e.Usuario}</td>
+        <td>${e.IP || ''}</td>
+        <td>${e.Area || ''}</td>
+        <td>
+          <button onclick="editar(${e.Id_Ext})">✏️</button>
+          <button onclick="eliminar(${e.Id_Ext})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function editar(id) {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_Ext;
+      IP.value = e.IP || '';
+      No_Ext.value = e.No_Ext;
+      Usuario.value = e.Usuario;
+      Area.value = e.Area || '';
+      Marca.value = e.Marca || '';
+      Modelo.value = e.Modelo || '';
+      Tipo.value = e.Tipo || '';
+      NumeroSerie.value = e.NumeroSerie || '';
+      Activo.value = e.Activo || '';
+      Comentarios.value = e.Comentarios || '';
+    });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargarTEL();
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const payload = {
+    IP: document.getElementById('IP').value || undefined,
+    No_Ext: document.getElementById('No_Ext').value,
+    Usuario: document.getElementById('Usuario').value,
+    Area: document.getElementById('Area').value || undefined,
+    Marca: document.getElementById('Marca').value || undefined,
+    Modelo: document.getElementById('Modelo').value || undefined,
+    Tipo: document.getElementById('Tipo').value || undefined,
+    NumeroSerie: document.getElementById('NumeroSerie').value || undefined,
+    Activo: document.getElementById('Activo').value || undefined,
+    Comentarios: document.getElementById('Comentarios').value || undefined,
+    sucursal_id: Number(sucursalId),
+  };
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } else {
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  cargarTEL();
+};
+
+cargarTEL();
+</script>
+
+</body>
+</html>

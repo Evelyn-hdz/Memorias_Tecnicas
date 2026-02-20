@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Evidencia de Listado en Consola</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --primary:#2563eb; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+    .row-actions button { margin-right: 6px; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Evidencia</h2>
+
+  <form id="evForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre</label>
+      <input type="text" id="Nombre" name="Nombre" required />
+    </div>
+
+    <div>
+      <label>Tipo</label>
+      <input type="text" id="Tipo" name="Tipo" required />
+    </div>
+
+    <div>
+      <label>Versión actual</label>
+      <input type="number" id="Version_actual" name="Version_actual" min="1" />
+    </div>
+
+    <div>
+      <label>Fecha actualización (YYYY-MM-DD)</label>
+      <input type="date" id="Fecha_actualizacion" name="Fecha_actualizacion" />
+    </div>
+
+    <div>
+      <label>Manual (PDF)</label>
+      <input type="file" id="manual" name="manual" accept="application/pdf" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Evidencias</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Tipo</th>
+        <th>Versión</th>
+        <th>Fecha</th>
+        <th>Manual</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaEV"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/equipos_computo/evilis_comp';
+const sucursalId = localStorage.getItem('sucursal_id');
+
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('evForm');
+const tablaBody = document.getElementById('tablaEV');
+const editIdInput = document.getElementById('editId');
+
+async function cargar() {
+  const resp = await fetch(API_URL);
+  const data = await resp.json();
+
+  const filtrados = data.filter(e => e.sucursal_id == sucursalId);
+
+  tablaBody.innerHTML = '';
+  filtrados.forEach(e => {
+    const manualLink = e.Manual ? `<a href="${API_URL}/${e.Id_EDLEC}/manual" target="_blank">Ver PDF</a>` : '—';
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_EDLEC}</td>
+        <td>${e.Nombre}</td>
+        <td>${e.Tipo}</td>
+        <td>${e.Version_actual ?? ''}</td>
+        <td>${e.Fecha_actualizacion ?? ''}</td>
+        <td>${manualLink}</td>
+        <td class="row-actions">
+          <button onclick="editar(${e.Id_EDLEC})">✏️</button>
+          <button onclick="eliminar(${e.Id_EDLEC})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function editar(id) {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_EDLEC;
+      Nombre.value = e.Nombre;
+      Tipo.value = e.Tipo;
+      Version_actual.value = e.Version_actual ?? '';
+      Fecha_actualizacion.value = e.Fecha_actualizacion ?? '';
+      // El archivo manual se sube sólo si lo cambias
+    });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargar();
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(form);
+  formData.append('sucursal_id', sucursalId);
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, { method: 'PATCH', body: formData });
+  } else {
+    await fetch(API_URL, { method: 'POST', body: formData });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  cargar();
+};
+
+cargar();
+</script>
+
+</body>
+</html>

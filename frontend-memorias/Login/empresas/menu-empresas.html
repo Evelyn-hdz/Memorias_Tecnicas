@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Empresas</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+    }
+
+    .empresas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .empresa-card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .empresa-card:hover {
+      transform: scale(1.05);
+      background: #2563eb;
+    }
+
+    .empresa-card h3 {
+      margin: 0;
+    }
+
+    .btn-agregar {
+      background: #22c55e;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      margin: 20px;
+    }
+
+    .btn-agregar:hover {
+      background: #16a34a;
+    }
+  </style>
+</head>
+<body>
+
+<button class="btn-agregar" onclick="window.location.href='empresas.html'">
+  ➕ Agregar empresa
+</button>
+
+<div class="empresas" id="empresas"></div>
+
+<script src="menu-empresas.js"></script>
+</body>
+</html>

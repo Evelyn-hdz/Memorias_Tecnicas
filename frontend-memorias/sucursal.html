@@ -1,0 +1,38 @@
+<h2>Sucursales</h2>
+<input id="nombre" placeholder="Sucursal">
+<button onclick="crear()">Crear</button>
+
+<ul id="lista"></ul>
+
+<script>
+const empresa_id = localStorage.getItem('empresa_id');
+
+async function cargar(){
+  const res = await fetch(`http://localhost:3000/sucursales/empresa/${empresa_id}`);
+  const data = await res.json();
+  lista.innerHTML='';
+  data.forEach(s=>{
+    lista.innerHTML += `
+      <li>
+        ${s.nombre}
+        <button onclick="entrar(${s.id})">Entrar</button>
+      </li>`;
+  });
+}
+
+function entrar(id){
+  localStorage.setItem('sucursal_id', id);
+  window.location='menu.html';
+}
+
+async function crear(){
+  const nombre = document.getElementById('nombre').value;
+  await fetch('http://localhost:3000/sucursales',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({nombre, direccion:'', empresa_id})
+  });
+  cargar();
+}
+cargar();
+</script>

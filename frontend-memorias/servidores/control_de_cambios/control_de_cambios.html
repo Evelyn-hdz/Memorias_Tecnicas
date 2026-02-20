@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Control de Cambios</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui; background: var(--bg); padding:20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { color:var(--primary); margin-bottom:15px; border-bottom:2px solid #e2e8f0; padding-bottom:8px; }
+    form { display:grid; grid-template-columns: repeat(2,1fr); gap:12px; }
+    label { font-weight:600; font-size:.9rem; color:#475569; }
+    input, textarea { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; }
+    textarea { resize:vertical; min-height:60px; }
+    .actions { grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background:var(--primary); color:#fff; }
+    .btn-secondary { background:var(--secondary); color:#fff; }
+    .btn-danger { background:var(--danger); color:#fff; }
+    .btn-outline { background:#fff; border:1px solid #cbd5e1; }
+    table { width:100%; border-collapse:collapse; font-size:13px; min-width:1000px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; position:sticky; top:0; }
+    tr:hover { background:#f8fafc; }
+    .badge { background:#e2e8f0; padding:4px 10px; border-radius:999px; font-size:12px; }
+    .muted { color:#6b7280; font-size:12px; }
+    #mensaje { display:none; padding:12px; border-radius:8px; margin-bottom:15px; }
+  </style>
+</head>
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Control de Cambios</h2>
+  <div id="mensaje"></div>
+
+  <form id="cdcForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre del cambio</label>
+      <input type="text" id="Nombre_cdc" required />
+    </div>
+
+    <div style="grid-column:1/-1;">
+      <label>Tipo de cambio</label>
+      <input type="text" id="Tipo_cdc" required />
+    </div>
+
+    <div>
+      <label>Manual (.docx)</label>
+      <input type="file" id="manual" accept=".docx" />
+      <div class="muted">Opcional al crear</div>
+    </div>
+
+    <div id="manualUpdateBox" style="display:none;">
+      <label>Reemplazar manual</label>
+      <input type="file" id="manualUpdate" accept=".docx" />
+      <button type="button" class="btn btn-secondary" id="btnUpdateManual">
+        Actualizar manual
+      </button>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+      <button type="button" class="btn btn-outline" id="btnCancelar">Cancelar</button>
+      <button type="button" class="btn btn-secondary" id="btnActualizar">Actualizar lista</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Controles de Cambio</h2>
+
+  <input type="text" id="searchInput" placeholder="Filtrar..." />
+
+  <div style="overflow-x:auto;">
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Versión</th>
+          <th>Actualizado</th>
+          <th>Sucursal</th>
+          <th>Manual</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000/servidores/control_de_cambios';
+
+const sucursalId = localStorage.getItem('sucursal_id');
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  // Ajusta la ruta si tu menú principal es otro
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('cdcForm');
+const editId = document.getElementById('editId');
+const mensaje = document.getElementById('mensaje');
+const manualUpdateBox = document.getElementById('manualUpdateBox');
+let cache = [];
+
+function notify(msg, ok=true){
+  mensaje.textContent = msg;
+  mensaje.style.display = 'block';
+  mensaje.style.background = ok ? '#dcfce7' : '#fee2e2';
+  setTimeout(()=>mensaje.style.display='none',4000);
+}
+
+function resetForm(){
+  editId.value='';
+  form.reset();
+  manualUpdateBox.style.display='none';
+}
+
+async function loadData(){
+  const r = await fetch(`${API}?sucursal_id=${encodeURIComponent(sucursalId)}`);
+  cache = await r.json();
+  render(cache);
+}
+
+function nombreSucursal(s){
+  // Intenta varias propiedades posibles según tu Entity real
+  return s?.Nombre ?? s?.nombre ?? s?.Nombre_sucursal ?? '';
+}
+
+function render(data){
+  const tbody = document.querySelector('#tabla tbody');
+  tbody.innerHTML='';
+  data.forEach(e=>{
+    const nomSuc = nombreSucursal(e.sucursal);
+    const linkSuc = e.sucursal_id
+      // Ajusta la ruta al detalle de sucursal si tienes pantalla propia
+      ? `<a href="/../frontend-memorias/Login/sucursales/menu-sucursales.html?id=${e.sucursal_id}" target="_blank">${nomSuc || ('Sucursal #' + e.sucursal_id)}</a>`
+      : '—';
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${e.id}</td>
+        <td>${e.nombre}</td>
+        <td>${e.tipo}</td>
+        <td><span class="badge">${e.versionActual ?? '—'}</span></td>
+        <td>${e.fechaActualizacion ? new Date(e.fechaActualizacion).toLocaleString() : '—'}</td>
+        <td>${linkSuc}</td>
+        <td>${e.manual ? `<a href="${API}/${e.id}/manual" target="_blank">Ver</a>`:'—'}</td>
+        <td>
+          <button onclick="edit(${e.id})">Editar</button>
+          <button onclick="del(${e.id})">Borrar</button>
+        </td>
+      </tr>`;
+  });
+}
+
+form.onsubmit = async ev=>{
+  ev.preventDefault();
+  const id = editId.value;
+
+  if(id){
+    await fetch(`${API}/${id}`,{
+      method:'PATCH',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        Nombre_cdc: Nombre_cdc.value,
+        Tipo_cdc:  Tipo_cdc.value,
+        sucursal_id: parseInt(sucursalId)
+      })
+    });
+    notify('Actualizado');
+  }else{
+    const fd = new FormData();
+    fd.append('Nombre_cdc',Nombre_cdc.value);
+    fd.append('Tipo_cdc',Tipo_cdc.value);
+    fd.append('sucursal_id',sucursalId);
+    if(manual.files[0]) fd.append('manual',manual.files[0]);
+    await fetch(API,{method:'POST',body:fd});
+    notify('Creado');
+  }
+  resetForm();
+  loadData();
+};
+
+async function edit(id){
+  const e = cache.find(x=>x.id===id);
+  if(!e) return;
+  editId.value=id;
+  Nombre_cdc.value=e.nombre;
+  Tipo_cdc.value=e.tipo;
+  manualUpdateBox.style.display='block';
+}
+
+async function del(id){
+  if(confirm('¿Eliminar?')){
+    await fetch(`${API}/${id}`,{method:'DELETE'});
+    loadData();
+  }
+}
+
+document.getElementById('btnUpdateManual').onclick = async ()=>{
+  if(!editId.value) return notify('Primero selecciona un registro', false);
+  if(!manualUpdate.files[0]) return notify('Selecciona un .docx', false);
+
+  const fd = new FormData();
+  fd.append('manual',manualUpdate.files[0]);
+  await fetch(`${API}/${editId.value}/manual`,{method:'PATCH',body:fd});
+  notify('Manual actualizado');
+  loadData();
+};
+
+document.getElementById('btnCancelar').onclick = resetForm;
+document.getElementById('btnActualizar').onclick = loadData;
+
+document.getElementById('searchInput').oninput = ev=>{
+  const q = ev.target.value.toLowerCase();
+  render(cache.filter(e=>`${e.nombre} ${e.tipo}`.toLowerCase().includes(q)));
+};
+
+loadData();
+</script>
+</body>
+</html>

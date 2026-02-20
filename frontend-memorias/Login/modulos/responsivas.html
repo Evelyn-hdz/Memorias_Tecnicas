@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Memorias Técnicas</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      position: relative;
+    }
+
+    .btn-regresar {
+      position: absolute;
+      left: 15px;
+      top: 12px;
+      background: #22c55e;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .info {
+      text-align: center;
+      margin-top: 10px;
+      color: #cbd5f5;
+    }
+
+    .menu {
+      max-width: 500px;
+      margin: 40px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu button {
+      background: #1e293b;
+      border: none;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      color: white;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .menu button:hover {
+      background: #2563eb;
+      transform: translateX(5px);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="btn-regresar" onclick="history.back()">⬅ Regresar</button>
+  <div>Memorias Técnicas</div>
+</header>
+
+<div class="info" id="info"></div>
+
+<div class="menu">
+  <button onclick="ir('../../PolitivasyResponsivas/matriz-correos/matriz-correo.html')">1. Matriz de Correo</button>
+  <button onclick="ir('../../PolitivasyResponsivas/matriz_de_usuarios/matriz_de_usuarios.html')">2. Matriz de Usuarios</button>
+  <button onclick="ir('../../PolitivasyResponsivas/politica-acceso-cam/politica-acceso-cam.html')">3. Politicas de Acceso a las camaras de seguridad</button>
+  <button onclick="ir('../../PolitivasyResponsivas/politica-de-cancelacion/politica-de-cancelacion.html')">4. Politicas de cancelación</button>
+  <button onclick="ir('../../PolitivasyResponsivas/politica-de-uso/politicas-de-uso.html')">5. Politicas de uso</button>
+  <button onclick="ir('../../PolitivasyResponsivas/responsiva_equip_comp/responsiva_equip_comp.html')">6. Responsiva De Equipos de Computo</button>
+  <button onclick="ir('../../PolitivasyResponsivas/responsivas_equipos_site/responsivas_equipos_site.html')">7. Responsiva Equipos Site</button>
+  <button onclick="ir('../../PolitivasyResponsivas/responsivas_equipos_vas/responsivas_equipo_vas.html')">8. Responsivas Equipo VAS</button>
+  <button onclick="ir('../../PolitivasyResponsivas/responsivas_servidores/responsiva_servidores.html')">9. Responsiva Servidores</button>
+</div>
+
+<script>
+const empresa = localStorage.getItem("empresa_nombre");
+const sucursal = localStorage.getItem("sucursal_nombre");
+
+document.getElementById("info").innerText =
+  "Empresa: " + empresa + " | Sucursal: " + sucursal;
+
+function ir(pagina) {
+  window.location.href = pagina;
+}
+</script>
+
+</body>
+</html>

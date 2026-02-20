@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Memorias Técnicas</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      position: relative;
+    }
+
+    .btn-regresar {
+      position: absolute;
+      left: 15px;
+      top: 12px;
+      background: #22c55e;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .info {
+      text-align: center;
+      margin-top: 10px;
+      color: #cbd5f5;
+    }
+
+    .menu {
+      max-width: 500px;
+      margin: 40px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu button {
+      background: #1e293b;
+      border: none;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      color: white;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .menu button:hover {
+      background: #2563eb;
+      transform: translateX(5px);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="btn-regresar" onclick="history.back()">⬅ Regresar</button>
+  <div>Memorias Técnicas</div>
+</header>
+
+<div class="info" id="info"></div>
+
+<div class="menu">
+  <button onclick="ir('../../public/telecomunicaciones.html')">1. Telecomunicaciones</button>
+  <button onclick="ir('../../servidores/servidores.html')">2. Servidores</button>
+  <button onclick="ir('../../Firewall/firewall.html')">3. Firewall</button>
+  <button onclick="ir('../../fireycod/index.html')">4. Conmutador</button>
+  <button onclick="ir('../../Cableado_red/cableado.html')">5. Cableado de Red</button>
+</div>
+
+<script>
+const empresa = localStorage.getItem("empresa_nombre");
+const sucursal = localStorage.getItem("sucursal_nombre");
+
+document.getElementById("info").innerText =
+  "Empresa: " + empresa + " | Sucursal: " + sucursal;
+
+function ir(pagina) {
+  window.location.href = pagina;
+}
+</script>
+
+</body>
+</html>

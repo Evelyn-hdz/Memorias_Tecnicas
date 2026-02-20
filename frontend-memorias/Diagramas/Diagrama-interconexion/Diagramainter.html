@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Diagramas de Interconexión</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input, textarea { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    textarea { resize: vertical; min-height: 80px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; vertical-align: top; }
+    th { background:#f1f5f9; }
+    .muted { color:#64748b; font-size: 12px; }
+    .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:10px; }
+    .badge { background:#e2e8f0; color:#334155; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Diagrama de Interconexión</h2>
+
+  <form id="diForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre del diagrama</label>
+      <!-- IMPORTANTE: name debe coincidir con el DTO -->
+      <input type="text" id="Nombre_diagrama" name="Nombre_diagrama" required />
+    </div>
+
+    <div>
+      <label>Descripción</label>
+      <textarea id="Descripcion" name="Descripcion" placeholder="Opcional"></textarea>
+    </div>
+
+    <div>
+      <label>Manual PDF</label>
+      <input type="file" id="manual" name="manual" accept="application/pdf" />
+      <div class="muted">Opcional. Si estás editando y no seleccionas archivo, se conserva el manual anterior.</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+      <button class="btn" type="button" id="cancelEditBtn" style="display:none;" onclick="cancelarEdicion()">Cancelar edición</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="toolbar">
+    <h2 style="margin:0;">Diagramas de Interconexión</h2>
+    <span class="badge" id="badgeSucursal"></span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre / Descripción</th>
+        <th>Versión</th>
+        <th>Última actualización</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaDI"></tbody>
+  </table>
+</div>
+
+<script>
+  const API_URL = 'http://localhost:3000/diagramas/diagrama-interconexion';
+  const sucursalId = localStorage.getItem('sucursal_id');
+
+  if (!sucursalId) {
+    alert("No hay sucursal seleccionada");
+    window.location.href = "../../Login/modulos/diagramas.html";
+  }
+
+  const form = document.getElementById('diForm');
+  const tablaBody = document.getElementById('tablaDI');
+  const editIdInput = document.getElementById('editId');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const formTitle = document.getElementById('formTitle');
+  const badgeSucursal = document.getElementById('badgeSucursal');
+
+  badgeSucursal.textContent = `Sucursal #${sucursalId}`;
+
+  function formatFecha(isoString) {
+    try {
+      const d = new Date(isoString);
+      // es-MX para el formato regional
+      return d.toLocaleString('es-MX', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch {
+      return isoString ?? '';
+    }
+  }
+
+  async function cargarDiagramas() {
+    const resp = await fetch(API_URL);
+    const data = await resp.json();
+
+    // Filtrar por sucursal en cliente (mismo patrón que Access Point)
+    const filtrados = data.filter(d => {
+      // d.sucursal puede ser objeto; en service se incluyó relations: ['sucursal']
+      // y también puede existir d.sucursal_id si lo agregas luego. Usamos d.sucursal?.id.
+      const sid = d.sucursal?.id ?? d.sucursal_id;
+      return String(sid) === String(sucursalId);
+    });
+
+    tablaBody.innerHTML = '';
+    filtrados.forEach(e => {
+      const fechaTxt = formatFecha(e.fechaActualizacion);
+      const manualUrl = `${API_URL}/${e.id}/manual`;
+
+      tablaBody.innerHTML += `
+        <tr>
+          <td>${e.id}</td>
+          <td>
+            <div><strong>${e.nombre || '(Sin nombre)'}</strong></div>
+            <div class="muted">${e.descripcion ? e.descripcion : ''}</div>
+          </td>
+          <td>${e.versionActual ?? '-'}</td>
+          <td>${fechaTxt}</td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button onclick="editar(${e.id})">✏️ Editar</button>
+              <button class="btn-danger" onclick="eliminar(${e.id})">🗑️ Eliminar</button>
+              <a href="${manualUrl}" target="_blank" rel="noopener noreferrer">
+                📄 Ver manual
+              </a>
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  function editar(id) {
+    fetch(`${API_URL}/${id}`)
+      .then(r => r.json())
+      .then(e => {
+        editIdInput.value = e.id;
+        document.getElementById('Nombre_diagrama').value = e.nombre || '';
+        document.getElementById('Descripcion').value = e.descripcion || '';
+
+        formTitle.textContent = `Editar Diagrama #${e.id}`;
+        cancelEditBtn.style.display = 'inline-block';
+
+        // No rellenamos el input file (por seguridad del navegador)
+      })
+      .catch(() => alert('No se pudo cargar el diagrama.'));
+  }
+
+  function cancelarEdicion() {
+    form.reset();
+    editIdInput.value = '';
+    formTitle.textContent = 'Registro de Diagrama de Interconexión';
+    cancelEditBtn.style.display = 'none';
+  }
+
+  async function eliminar(id) {
+    if (!confirm("¿Eliminar este diagrama?")) return;
+    await fetch(`${API_URL}/${id}`, { method: 'DELETE' })
+      .catch(() => alert('Error eliminando el diagrama'));
+    cargarDiagramas();
+  }
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(form);
+    // Agregar sucursal seleccionada
+    formData.append('sucursal_id', sucursalId);
+
+    const id = editIdInput.value;
+
+    try {
+      if (id) {
+        // PATCH (si no seleccionas manual, no se envía y el back conserva el anterior)
+        await fetch(`${API_URL}/${id}`, { method: 'PATCH', body: formData });
+      } else {
+        // POST
+        await fetch(API_URL, { method: 'POST', body: formData });
+      }
+
+      form.reset();
+      cancelarEdicion();
+      cargarDiagramas();
+    } catch (err) {
+      alert('Ocurrió un error guardando el diagrama.');
+    }
+  };
+
+  cargarDiagramas();
+</script>
+
+</body>
+</html>

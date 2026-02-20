@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión - Matriz de Política</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input, textarea, select { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; box-sizing: border-box; }
+    textarea { min-height: 80px; resize: vertical; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    .btn-secondary { background: var(--secondary); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; vertical-align: middle; }
+    th { background:#f1f5f9; text-align: left; }
+    .muted { color:#64748b; font-size: 12px; }
+    .nowrap { white-space: nowrap; }
+    .link { color: var(--primary); text-decoration: none; }
+    .link:hover { text-decoration: underline; }
+    .toolbar { display:flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .toolbar input { max-width: 240px; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Matriz de Política</h2>
+
+  <form id="mpForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre</label>
+      <input type="text" id="nombre" name="nombre" maxlength="150" required />
+    </div>
+
+    <div>
+      <label>Versión</label>
+      <input type="text" id="version" name="version" maxlength="30" required />
+    </div>
+
+    <div style="grid-column: 1 / -1;">
+      <label>Descripción</label>
+      <textarea id="descripcion" name="descripcion" maxlength="500" placeholder="Descripción (opcional)"></textarea>
+    </div>
+
+    <div>
+      <label>Fecha</label>
+      <input type="date" id="fecha" name="fecha" required />
+      <div class="muted">Formato: AAAA-MM-DD</div>
+    </div>
+
+    <div>
+      <label>Manual (PDF)</label>
+      <input type="file" id="manual" name="manual" accept="application/pdf" />
+      <div class="muted">Adjunta un PDF para crear o reemplazar el manual.</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+      <button type="button" class="btn btn-secondary" id="btnReset">Limpiar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Matrices de Política</h2>
+
+  <div class="toolbar">
+    <input type="text" id="txtBuscar" placeholder="Buscar por nombre o versión..." />
+    <span class="muted" id="lblResultados"></span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="nowrap">ID</th>
+        <th>Nombre</th>
+        <th class="nowrap">Versión</th>
+        <th class="nowrap">Fecha</th>
+        <th class="nowrap">Manual</th>
+        <th class="nowrap">Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaMP"></tbody>
+  </table>
+</div>
+
+<script>
+  const API_URL = 'http://localhost:3000/firewall/matriz_politica';
+  const sucursalId = localStorage.getItem('sucursal_id');
+
+  if (!sucursalId) {
+    alert("No hay sucursal seleccionada");
+    // Redirige a una vista superior si aplica en tu app
+    // window.location.href = "../firewall.html";
+  }
+
+  // --- Elementos del DOM ---
+  const form = document.getElementById('mpForm');
+  const tablaBody = document.getElementById('tablaMP');
+  const editIdInput = document.getElementById('editId');
+  const inputNombre = document.getElementById('nombre');
+  const inputDescripcion = document.getElementById('descripcion');
+  const inputVersion = document.getElementById('version');
+  const inputFecha = document.getElementById('fecha');
+  const inputManual = document.getElementById('manual');
+  const btnReset = document.getElementById('btnReset');
+  const txtBuscar = document.getElementById('txtBuscar');
+  const lblResultados = document.getElementById('lblResultados');
+
+  // --- Estado en memoria ---
+  let dataCache = [];
+
+  function toISODateOnly(d) {
+    try {
+      const dt = new Date(d);
+      if (Number.isNaN(dt.getTime())) return '';
+      return dt.toISOString().slice(0, 10);
+    } catch { return ''; }
+  }
+
+  async function cargarMP() {
+    try {
+      // Puedes optimizar consultando con query param: `${API_URL}?sucursal_id=${sucursalId}`
+      const resp = await fetch(API_URL);
+      const data = await resp.json();
+
+      // Filtra por sucursal en cliente (similar a access_point)
+      const filtrados = data.filter(mp => String(mp.sucursal_id) === String(sucursalId));
+
+      dataCache = filtrados;
+      renderTabla();
+    } catch (err) {
+      console.error(err);
+      alert('Error al cargar matrices de política');
+    }
+  }
+
+  function renderTabla() {
+    const q = (txtBuscar.value || '').trim().toLowerCase();
+
+    const lista = dataCache.filter(e => {
+      if (!q) return true;
+      const n = (e.nombre || '').toLowerCase();
+      const v = (e.version || '').toLowerCase();
+      return n.includes(q) || v.includes(q);
+    });
+
+    lblResultados.textContent = `${lista.length} resultado(s)`;
+
+    tablaBody.innerHTML = '';
+    lista.forEach(e => {
+      const fecha = e.fecha ? toISODateOnly(e.fecha) : '';
+      const tieneManual = !!e.manual; // el back manda el binario? si no, puedes revisar e.manual_path
+      const manualLink = `<a class="link" href="${API_URL}/${e.id}/manual" target="_blank" ${tieneManual ? '' : 'style="pointer-events:none;opacity:.4"'}>Ver PDF</a>`;
+
+      tablaBody.innerHTML += `
+        <tr>
+          <td class="nowrap">${e.id}</td>
+          <td>${escapeHtml(e.nombre || '')}</td>
+          <td class="nowrap">${escapeHtml(e.version || '')}</td>
+          <td class="nowrap">${fecha}</td>
+          <td class="nowrap">${manualLink}</td>
+          <td class="nowrap">
+            <button class="btn btn-secondary" onclick="editar(${e.id})">✏️ Editar</button>
+            <button class="btn btn-danger" onclick="eliminar(${e.id})">🗑️ Eliminar</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+
+  // Sencilla utilidad para evitar inyección en HTML
+  function escapeHtml(str) {
+    return String(str)
+      .replaceAll('&','&amp;').replaceAll('<','&lt;')
+      .replaceAll('>','&gt;').replaceAll('"','&quot;')
+      .replaceAll("'","&#039;");
+  }
+
+  // --- Acciones CRUD ---
+  async function editar(id) {
+    try {
+      const r = await fetch(`${API_URL}/${id}`);
+      const e = await r.json();
+
+      editIdInput.value = e.id;
+      inputNombre.value = e.nombre || '';
+      inputDescripcion.value = e.descripcion || '';
+      inputVersion.value = e.version || '';
+      inputFecha.value = e.fecha ? toISODateOnly(e.fecha) : '';
+
+      // manual: no se rellena por seguridad del navegador
+
+      // Mueve la ventana al formulario
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('formTitle').textContent = 'Editar Matriz de Política';
+    } catch (err) {
+      console.error(err);
+      alert('No se pudo cargar el detalle');
+    }
+  }
+
+  async function eliminar(id) {
+    if (!confirm("¿Eliminar la matriz de política seleccionada?")) return;
+    try {
+      await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+      await cargarMP();
+    } catch (err) {
+      console.error(err);
+      alert('No se pudo eliminar');
+    }
+  }
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      const formData = new FormData(form);
+
+      // asegura sucursal vinculada
+      formData.append('sucursal_id', sucursalId);
+
+      // Normaliza fecha si el input produce vacío
+      const fechaVal = inputFecha.value;
+      if (!fechaVal) {
+        alert('La fecha es obligatoria');
+        return;
+      }
+      // formData ya contiene 'fecha' debido al name="fecha" del input
+
+      const id = editIdInput.value;
+
+      if (id) {
+        await fetch(`${API_URL}/${id}`, { method: 'PATCH', body: formData });
+      } else {
+        await fetch(API_URL, { method: 'POST', body: formData });
+      }
+
+      resetForm();
+      await cargarMP();
+    } catch (err) {
+      console.error(err);
+      alert('No se pudo guardar');
+    }
+  };
+
+  function resetForm() {
+    form.reset();
+    editIdInput.value = '';
+    document.getElementById('formTitle').textContent = 'Registro de Matriz de Política';
+  }
+
+  btnReset.onclick = resetForm;
+
+  txtBuscar.addEventListener('input', () => {
+    renderTabla();
+  });
+
+  // --- Inicio ---
+  // Sugerencia UX: fija fecha de hoy por defecto
+  if (!inputFecha.value) {
+    const hoy = new Date();
+    const yyyy = hoy.getFullYear();
+    const mm = String(hoy.getMonth() + 1).padStart(2,'0');
+    const dd = String(hoy.getDate()).padStart(2,'0');
+    inputFecha.value = `${yyyy}-${mm}-${dd}`;
+  }
+
+  cargarMP();
+
+  // Exponer funciones al scope global para los botones inline
+  window.editar = editar;
+  window.eliminar = eliminar;
+</script>
+
+</body>
+</html>

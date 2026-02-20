@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Sucursales</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      position: relative;
+    }
+
+    .btn-regresar {
+      position: absolute;
+      left: 15px;
+      top: 12px;
+      background: #22c55e;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .container {
+      padding: 20px;
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    form {
+      background: #1e293b;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0;
+      border-radius: 5px;
+      border: none;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      color: black;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #ccc;
+      text-align: center;
+    }
+
+    th {
+      background: #2563eb;
+      color: white;
+    }
+
+    .btn-edit {
+      background: #22c55e;
+    }
+
+    .btn-delete {
+      background: #ef4444;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="btn-regresar" onclick="location.href='menu-sucursales.html'">⬅ Regresar</button>
+  Gestión de Sucursales
+</header>
+
+<div class="container">
+
+  <form onsubmit="guardarSucursal(event)">
+    <input type="hidden" id="id">
+
+    <input type="text" id="nombre" placeholder="Nombre de la sucursal" required>
+    <input type="text" id="direccion" placeholder="Dirección" required>
+
+    <button type="submit">Guardar Sucursal</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Dirección</th>
+        <th>Empresa</th>
+        <th>Activo</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tabla"></tbody>
+  </table>
+
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/sucursales';
+const empresaId = localStorage.getItem('empresa_id');
+const empresaNombre = localStorage.getItem('empresa_nombre');
+
+async function cargarSucursales() {
+  const res = await fetch(`${API_URL}/empresa/${empresaId}`);
+  const data = await res.json();
+
+  const tabla = document.getElementById('tabla');
+  tabla.innerHTML = '';
+
+  data.forEach(s => {
+    tabla.innerHTML += `
+      <tr>
+        <td>${s.id}</td>
+        <td>${s.nombre}</td>
+        <td>${s.direccion}</td>
+        <td>${empresaNombre}</td>
+        <td>${s.activo ? 'Sí' : 'No'}</td>
+        <td>
+          <button class="btn-edit" onclick='editar(${JSON.stringify(s)})'>Editar</button>
+          <button class="btn-delete" onclick="eliminar(${s.id})">Eliminar</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+async function guardarSucursal(e) {
+  e.preventDefault();
+
+  const sucursal = {
+    nombre: document.getElementById('nombre').value,
+    direccion: document.getElementById('direccion').value,
+    empresa_id: Number(empresaId),
+    activo: true
+  };
+
+  const id = document.getElementById('id').value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sucursal)
+    });
+  } else {
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sucursal)
+    });
+  }
+
+  limpiar();
+  cargarSucursales();
+}
+
+function editar(s) {
+  document.getElementById('id').value = s.id;
+  document.getElementById('nombre').value = s.nombre;
+  document.getElementById('direccion').value = s.direccion;
+}
+
+async function eliminar(id) {
+  if (confirm('¿Eliminar sucursal?')) {
+    await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+    cargarSucursales();
+  }
+}
+
+function limpiar() {
+  document.getElementById('id').value = '';
+  document.getElementById('nombre').value = '';
+  document.getElementById('direccion').value = '';
+}
+
+cargarSucursales();
+</script>
+
+</body>
+</html>

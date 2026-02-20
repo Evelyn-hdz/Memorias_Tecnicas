@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Menú de Módulos</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      margin: 0;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 20px;
+      position: relative;
+    }
+
+    .btn-regresar {
+      position: absolute;
+      left: 15px;
+      top: 12px;
+      background: #22c55e;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .info {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 14px;
+      color: #cbd5f5;
+    }
+
+    .menu {
+      max-width: 500px;
+      margin: 30px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .menu button {
+      background: #1e293b;
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .menu button:hover {
+      background: #2563eb;
+      transform: translateX(5px);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="btn-regresar" onclick="history.back()">⬅ Regresar</button>
+  Menú de Módulos
+</header>
+
+<div class="info" id="datos"></div>
+
+<div class="menu">
+  <button onclick="ir('memorias.html')">1 Memorias Técnicas Telecomunicaciones</button>
+  <button onclick="ir('responsivas.html')">2 Responsivas</button>
+  <button onclick="ir('documentacion.html')">3 Documentación General</button>
+  <button onclick="ir('diagramas.html')">4 Diagramas</button>
+  <button onclick="ir('site.html')">5 Site</button>
+  <button onclick="ir('equipamiento.html')">6 Equipamiento Site</button>
+  <button onclick="ir('cableado.html')">7 Cableado Estructurado</button>
+  <button onclick="ir('switches.html')">8 Switchs</button>
+  <button onclick="ir('internet.html')">9 Enlaces de Internet</button>
+  <button onclick="ir('correos.html')">10 Correos</button>
+  <button onclick="ir('conmutador.html')">11 Conmutador</button>
+  <button onclick="ir('servidor-ad.html')">13 Servidor AD</button>
+  <button onclick="ir('licencias-server.html')">14 Licencias Server</button>
+  <button onclick="ir('licencias-equipos.html')">15 Licencias Equipos</button>
+  <button onclick="ir('respaldos.html')">18 Respaldos</button>
+  <button onclick="ir('computo.html')">19 Equipos de Cómputo</button>
+  <button onclick="ir('active-directory.html')">20 Active Directory</button>
+</div>
+
+<script>
+const sucursalNombre = localStorage.getItem('sucursal_nombre');
+const empresaNombre = localStorage.getItem('empresa_nombre');
+
+document.getElementById("datos").innerText =
+  "Empresa: " + empresaNombre + " | Sucursal: " + sucursalNombre;
+
+function ir(pagina) {
+  window.location.href = pagina;
+}
+</script>
+
+</body>
+</html>

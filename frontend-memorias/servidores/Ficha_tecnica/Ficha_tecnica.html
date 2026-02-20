@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Fichas Técnicas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    .btn-outline { background:#fff; border:1px solid #cbd5e1; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+  </style>
+</head>
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Ficha Técnica</h2>
+
+  <form id="ftForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre de la ficha</label>
+      <input type="text" id="Nombre_Ficha" name="Nombre_Ficha" required />
+    </div>
+
+    <div>
+      <label>Tipo de ficha</label>
+      <input type="text" id="Tipo_ficha" name="Tipo_ficha" required />
+    </div>
+
+    <div>
+      <label>Manual (.docx)</label>
+      <input type="file" id="manual" name="manual" accept=".docx" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+      <button class="btn btn-outline" type="button" id="btnCancelar" style="display:none;">Cancelar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Fichas Técnicas</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Tipo</th>
+        <th>Versión</th>
+        <th>Manual</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaFT"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/telecomunicaciones/ficha_tecnica';
+const sucursalId = localStorage.getItem('sucursal_id');
+
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('ftForm');
+const tablaBody = document.getElementById('tablaFT');
+const editIdInput = document.getElementById('editId');
+const btnCancelar = document.getElementById('btnCancelar');
+
+async function cargar() {
+  const url = `${API_URL}?sucursal_id=${encodeURIComponent(sucursalId)}`;
+  const resp = await fetch(url);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_ficha}</td>
+        <td>${e.Nombre_Ficha}</td>
+        <td>${e.Tipo_ficha}</td>
+        <td>${e.Version_actual ?? '-'}</td>
+        <td>
+          ${e.Manual ? `${API_URL}/${e.Id_ficha}/manual📄 Ver</a>` : '—'}
+        </td>
+        <td>
+          <button onclick="editar(${e.Id_ficha})">✏️</button>
+          <button onclick="eliminar(${e.Id_ficha})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+window.editar = (id) => {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_ficha;
+      Nombre_Ficha.value = e.Nombre_Ficha;
+      Tipo_ficha.value = e.Tipo_ficha;
+      document.getElementById('formTitle').textContent = 'Editar Ficha Técnica';
+      btnCancelar.style.display = 'inline-block';
+    });
+};
+
+btnCancelar.onclick = () => {
+  form.reset();
+  editIdInput.value = '';
+  document.getElementById('formTitle').textContent = 'Registro de Ficha Técnica';
+  btnCancelar.style.display = 'none';
+};
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar ficha técnica?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargar();
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData(form);
+  fd.append('sucursal_id', sucursalId);
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, {
+      method: 'PATCH',
+      body: fd
+    });
+  } else {
+    await fetch(API_URL, { method: 'POST', body: fd });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  btnCancelar.style.display = 'none';
+  document.getElementById('formTitle').textContent = 'Registro de Ficha Técnica';
+  cargar();
+};
+
+cargar();
+</script>
+</body>
+</html>

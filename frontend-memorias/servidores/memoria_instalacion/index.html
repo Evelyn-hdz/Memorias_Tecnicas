@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Memoria de Instalación</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input, textarea { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    textarea { min-height: 60px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; flex-wrap: wrap; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    .btn-outline { background:#fff; border:1px solid #cbd5e1; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+    .muted { color:#6b7280; font-size:12px; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Memoria de Instalación</h2>
+
+  <form id="miForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre instalación</label>
+      <input type="text" id="Nombre_instalacion" name="Nombre_instalacion" required />
+    </div>
+
+    <div>
+      <label>Descripción</label>
+      <textarea id="Descripcion" name="Descripcion"></textarea>
+    </div>
+
+    <div>
+      <label>Comentarios</label>
+      <textarea id="Comentarios" name="Comentarios"></textarea>
+    </div>
+
+    <div>
+      <label>Word (.docx)</label>
+      <input type="file" id="manual_word" name="manual_word" accept=".docx" />
+    </div>
+
+    <div>
+      <label>Excel (.xlsx)</label>
+      <input type="file" id="manual_excel" name="manual_excel" accept=".xlsx" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+      <button type="button" class="btn btn-outline" id="btnCancelar" style="display:none;">Cancelar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Memorias registradas</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Versión</th>
+        <th>Actualizado</th>
+        <th>Word</th>
+        <th>Excel</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaMI"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/telecomunicaciones/memoria_instalacion';
+
+const sucursalId = localStorage.getItem('sucursal_id');
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('miForm');
+const tablaBody = document.getElementById('tablaMI');
+const editIdInput = document.getElementById('editId');
+
+async function cargar() {
+  const resp = await fetch(`${API_URL}?sucursal_id=${sucursalId}`);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    const fecha = e.Fecha_actualizacion ? new Date(e.Fecha_actualizacion).toLocaleString() : '—';
+    const verWord = e.ManualWord ? `<a href="${API_URL}/${e.Id_memoriainst}/word" target="_blank">📄 Ver</a>` : '<span class="muted">—</span>';
+    const verExcel = e.ManualExcel ? `<a href="${API_URL}/${e.Id_memoriainst}/excel" target="_blank">📊 Ver</a>` : '<span class="muted">—</span>';
+
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_memoriainst}</td>
+        <td>${e.Nombre_instalacion}</td>
+        <td>${e.Version_actual ?? '-'}</td>
+        <td>${fecha}</td>
+        <td>${verWord}</td>
+        <td>${verExcel}</td>
+        <td>
+          <button onclick="editar(${e.Id_memoriainst})">✏️</button>
+          <button onclick="eliminar(${e.Id_memoriainst})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+window.editar = (id) => {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_memoriainst;
+      Nombre_instalacion.value = e.Nombre_instalacion || '';
+      Descripcion.value = e.Descripcion || '';
+      Comentarios.value = e.Comentarios || '';
+      document.getElementById('formTitle').textContent = 'Editar Memoria de Instalación';
+      document.getElementById('btnCancelar').style.display = 'inline-block';
+    });
+};
+
+window.eliminar = async (id) => {
+  if (!confirm("¿Eliminar registro?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargar();
+};
+
+document.getElementById('btnCancelar').onclick = () => {
+  form.reset();
+  editIdInput.value = '';
+  document.getElementById('formTitle').textContent = 'Registro de Memoria de Instalación';
+  document.getElementById('btnCancelar').style.display = 'none';
+};
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const fd = new FormData(form);
+  fd.append('sucursal_id', sucursalId);
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, { method: 'PATCH', body: fd });
+  } else {
+    await fetch(API_URL, { method: 'POST', body: fd });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  document.getElementById('formTitle').textContent = 'Registro de Memoria de Instalación';
+  document.getElementById('btnCancelar').style.display = 'none';
+  cargar();
+};
+
+cargar();
+</script>
+
+</body>
+</html>

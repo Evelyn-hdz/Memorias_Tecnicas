@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Memorias Técnicas</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      position: relative;
+    }
+
+    .btn-regresar {
+      position: absolute;
+      left: 15px;
+      top: 12px;
+      background: #22c55e;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .info {
+      text-align: center;
+      margin-top: 10px;
+      color: #cbd5f5;
+    }
+
+    .menu {
+      max-width: 500px;
+      margin: 40px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .menu button {
+      background: #1e293b;
+      border: none;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      color: white;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .menu button:hover {
+      background: #2563eb;
+      transform: translateX(5px);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="btn-regresar" onclick="history.back()">⬅ Regresar</button>
+  <div>Memorias Técnicas</div>
+</header>
+
+<div class="info" id="info"></div>
+
+<div class="menu">
+  <button onclick="ir('./accesos.html')">1. Accesos</button>
+  <button onclick="ir('./celulares.html')">2. Celulares</button>
+  <button onclick="ir('./correo.html')">3. Correo</button>
+  <button onclick="ir('./cuentas_office.html')">4. Cuentas Office</button>
+  <button onclick="ir('./facturas.html')">5. Facturas</button>
+  <button onclick="ir('./impresoras.html')">6. Impresoras</button>
+  <button onclick="ir('./inv-gen.html')">7. Inventario General</button>
+  <button onclick="ir('./patch_panel.html')">8. Patch Panel</button>
+  <button onclick="ir('./tabletas.html')">9. Tabletas</button>
+  <button onclick="ir('./telefonos_ext.html')">10. Telefonos Extenciones</button>
+</div>
+
+<script>
+const empresa = localStorage.getItem("empresa_nombre");
+const sucursal = localStorage.getItem("sucursal_nombre");
+
+document.getElementById("info").innerText =
+  "Empresa: " + empresa + " | Sucursal: " + sucursal;
+
+function ir(pagina) {
+  window.location.href = pagina;
+}
+</script>
+
+</body>
+</html>

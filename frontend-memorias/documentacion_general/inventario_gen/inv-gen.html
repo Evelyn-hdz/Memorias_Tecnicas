@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Inventario General</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --primary:#2563eb; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+  </style>
+</head>
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Inventario</h2>
+
+  <form id="invForm">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nomenglatura</label>
+      <input type="text" id="Nomenglatura" name="Nomenglatura" required />
+    </div>
+
+    <div>
+      <label>IP</label>
+      <input type="text" id="IP" name="IP" placeholder="x.x.x.x" />
+    </div>
+
+    <div>
+      <label>Usuario Empleado</label>
+      <input type="text" id="UsuarioEmple" name="UsuarioEmple" />
+    </div>
+
+    <div>
+      <label>Departamento</label>
+      <input type="text" id="Departamento" name="Departamento" />
+    </div>
+
+    <div>
+      <label>Usuario SO</label>
+      <input type="text" id="UsuarioSO" name="UsuarioSO" />
+    </div>
+
+    <div>
+      <label>Contraseña</label>
+      <input type="text" id="Contrasena" name="Contrasena" />
+    </div>
+
+    <div>
+      <label>Marca</label>
+      <input type="text" id="Marca" name="Marca" />
+    </div>
+
+    <div>
+      <label>Modelo</label>
+      <input type="text" id="Modelo" name="Modelo" />
+    </div>
+
+    <div>
+      <label>Tipo</label>
+      <input type="text" id="Tipo" name="Tipo" />
+    </div>
+
+    <div>
+      <label>Número de Serie (NS)</label>
+      <input type="text" id="NS" name="NS" />
+    </div>
+
+    <div>
+      <label>Procesador</label>
+      <input type="text" id="Procesador" name="Procesador" />
+    </div>
+
+    <div>
+      <label>Memoria</label>
+      <input type="text" id="Memoria" name="Memoria" />
+    </div>
+
+    <div>
+      <label>HDD</label>
+      <input type="text" id="HDD" name="HDD" />
+    </div>
+
+    <div>
+      <label>Inicio Garantía</label>
+      <input type="date" id="InicioGarantia" name="InicioGarantia" />
+    </div>
+
+    <div>
+      <label>Antigüedad (años)</label>
+      <input type="number" step="0.1" id="Antiguedad" name="Antiguedad" />
+    </div>
+
+    <div>
+      <label>Factura</label>
+      <input type="text" id="Factura" name="Factura" />
+    </div>
+
+    <div>
+      <label>Proveedor</label>
+      <input type="text" id="Proveedor" name="Proveedor" />
+    </div>
+
+    <div>
+      <label>Office</label>
+      <input type="text" id="Office" name="Office" />
+    </div>
+
+    <div>
+      <label>Antivirus</label>
+      <input type="text" id="Antivirus" name="Antivirus" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Inventario</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nomenglatura</th>
+        <th>Tipo</th>
+        <th>Usuario</th>
+        <th>IP</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaINV"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/inventario/inventario_general';
+
+const sucursalId = localStorage.getItem('sucursal_id');
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('invForm');
+const tablaBody = document.getElementById('tablaINV');
+const editIdInput = document.getElementById('editId');
+
+async function cargarINV() {
+  const resp = await fetch(`${API_URL}?sucursal_id=${sucursalId}`);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_Inv}</td>
+        <td>${e.Nomenglatura}</td>
+        <td>${e.Tipo ?? ''}</td>
+        <td>${e.UsuarioEmple ?? ''}</td>
+        <td>${e.IP ?? ''}</td>
+        <td>
+          <button onclick="editar(${e.Id_Inv})">✏️</button>
+          <button onclick="eliminar(${e.Id_Inv})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function editar(id) {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_Inv;
+
+      for (const k of [
+        'Nomenglatura','IP','UsuarioEmple','Departamento','UsuarioSO','Contrasena',
+        'Marca','Modelo','Tipo','NS','Procesador','Memoria','HDD','InicioGarantia',
+        'Antiguedad','Factura','Proveedor','Office','Antivirus'
+      ]) {
+        const el = document.getElementById(k);
+        if (el) el.value = e[k] ?? '';
+      }
+    });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargarINV();
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const raw = Object.fromEntries(new FormData(form).entries());
+  // Parseo liviano
+  if (raw.Antiguedad === '') delete raw.Antiguedad;
+  else raw.Antiguedad = parseFloat(raw.Antiguedad);
+
+  // date ya viene como string YYYY-MM-DD
+  raw.sucursal_id = parseInt(sucursalId, 10);
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify(raw)
+    });
+  } else {
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify(raw)
+    });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  cargarINV();
+};
+
+cargarINV();
+</script>
+</body>
+</html>

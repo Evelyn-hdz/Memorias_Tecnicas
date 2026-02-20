@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Etiquetado (Rosetas - Patch - Conmutador)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Etiquetado</h2>
+
+  <form id="etForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre</label>
+      <input type="text" id="Nombre" name="Nombre" maxlength="30" />
+    </div>
+
+    <div>
+      <label>Tipo</label>
+      <input type="text" id="Tipo" name="Tipo" maxlength="30" />
+    </div>
+
+    <div>
+      <label>Versión actual</label>
+      <input type="number" id="Version_actual" name="Version_actual" min="1" />
+    </div>
+
+    <div>
+      <label>Fecha actualización</label>
+      <input type="date" id="Fecha_actualizacion" name="Fecha_actualizacion" />
+    </div>
+
+    <div>
+      <label>Manual PDF</label>
+      <input type="file" id="manual" name="manual" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Etiquetado</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Tipo</th>
+        <th>Versión</th>
+        <th>Fecha</th>
+        <th>Manual</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaET"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/conmutador/etiquetado';
+const sucursalId = localStorage.getItem('sucursal_id');
+
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('etForm');
+const tablaBody = document.getElementById('tablaET');
+const editIdInput = document.getElementById('editId');
+
+async function cargar() {
+  const url = `${API_URL}?sucursal_id=${encodeURIComponent(sucursalId)}`;
+  const resp = await fetch(url);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    const fecha = e.Fecha_actualizacion ? new Date(e.Fecha_actualizacion).toISOString().slice(0,10) : '';
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_ERyPC}</td>
+        <td>${e.Nombre || ''}</td>
+        <td>${e.Tipo || ''}</td>
+        <td>${e.Version_actual ?? ''}</td>
+        <td>${fecha}</td>
+        <td>
+          ${e.Manual ? `<a href="${API_URL}/${e.Id_ERyPC}/manual" target="_blank">Ver PDF</a>` : '—'}
+        </td>
+        <td>
+          <button onclick="editar(${e.Id_ERyPC})">✏️</button>
+          <button onclick="eliminar(${e.Id_ERyPC})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function editar(id) {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_ERyPC;
+      Nombre.value = e.Nombre || '';
+      Tipo.value = e.Tipo || '';
+      Version_actual.value = e.Version_actual ?? '';
+      const f = e.Fecha_actualizacion ? new Date(e.Fecha_actualizacion).toISOString().slice(0,10) : '';
+      Fecha_actualizacion.value = f;
+    });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargar();
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(form);
+  formData.append('sucursal_id', sucursalId);
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, { method: 'PATCH', body: formData });
+  } else {
+    await fetch(API_URL, { method: 'POST', body: formData });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  cargar();
+};
+
+cargar();
+</script>
+
+</body>
+</html>

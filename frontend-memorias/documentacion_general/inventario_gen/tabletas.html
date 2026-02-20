@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gestión de Tabletas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Tableta</h2>
+
+  <form id="tForm">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Marca</label>
+      <input type="text" id="Marca" name="Marca" required />
+    </div>
+
+    <div>
+      <label>Modelo</label>
+      <input type="text" id="Modelo" name="Modelo" required />
+    </div>
+
+    <div>
+      <label>Serie</label>
+      <input type="text" id="Serie" name="Serie" />
+    </div>
+
+    <div>
+      <label>Color</label>
+      <input type="text" id="Color" name="Color" />
+    </div>
+
+    <div>
+      <label>HDD</label>
+      <input type="text" id="HDD" name="HDD" />
+    </div>
+
+    <div>
+      <label>Memoria</label>
+      <input type="text" id="Memoria" name="Memoria" />
+    </div>
+
+    <div>
+      <label>Usuario</label>
+      <input type="text" id="Usuario" name="Usuario" required />
+    </div>
+
+    <div>
+      <label>Cuenta</label>
+      <input type="text" id="Cuenta" name="Cuenta" />
+    </div>
+
+    <div>
+      <label>Contraseña</label>
+      <input type="text" id="Contrasena" name="Contrasena" required />
+    </div>
+
+    <div>
+      <label>Factura</label>
+      <input type="text" id="Factura" name="Factura" />
+    </div>
+
+    <div>
+      <label>Fecha</label>
+      <input type="date" id="Fecha" name="Fecha" />
+    </div>
+
+    <div>
+      <label>Proveedor</label>
+      <input type="text" id="Proveedor" name="Proveedor" />
+    </div>
+
+    <div>
+      <label>Cubo</label>
+      <input type="text" id="Cubo" name="Cubo" />
+    </div>
+
+    <div>
+      <label>Cable de Carga</label>
+      <input type="text" id="CableCarga" name="CableCarga" />
+    </div>
+
+    <div>
+      <label>Pluma Táctil</label>
+      <input type="text" id="PlumaTactil" name="PlumaTactil" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Tabletas</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Marca</th>
+        <th>Modelo</th>
+        <th>Usuario</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaT"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/inventario/tabletas';
+
+const sucursalId = localStorage.getItem('sucursal_id');
+
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../telecomunicaciones.html";
+}
+
+const form = document.getElementById('tForm');
+const tablaBody = document.getElementById('tablaT');
+const editIdInput = document.getElementById('editId');
+
+async function cargar() {
+  const resp = await fetch(`${API_URL}?sucursal_id=${sucursalId}`);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.Id_Tabletas}</td>
+        <td>${e.Marca || ''}</td>
+        <td>${e.Modelo || ''}</td>
+        <td>${e.Usuario || ''}</td>
+        <td>
+          <button onclick="editar(${e.Id_Tabletas})">✏️</button>
+          <button onclick="eliminar(${e.Id_Tabletas})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function editar(id) {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.Id_Tabletas;
+      Marca.value = e.Marca || '';
+      Modelo.value = e.Modelo || '';
+      Serie.value = e.Serie || '';
+      Color.value = e.Color || '';
+      HDD.value = e.HDD || '';
+      Memoria.value = e.Memoria || '';
+      Usuario.value = e.Usuario || '';
+      Cuenta.value = e.Cuenta || '';
+      Contrasena.value = e.Contrasena || '';
+      Factura.value = e.Factura || '';
+      Fecha.value = e.Fecha || '';
+      Proveedor.value = e.Proveedor || '';
+      Cubo.value = e.Cubo || '';
+      CableCarga.value = e.CableCarga || '';
+      PlumaTactil.value = e.PlumaTactil || '';
+    });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargar();
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const payload = {
+    Marca: Marca.value || null,
+    Modelo: Modelo.value || null,
+    Serie: Serie.value || null,
+    Color: Color.value || null,
+    HDD: HDD.value || null,
+    Memoria: Memoria.value || null,
+    Usuario: Usuario.value || null,
+    Cuenta: Cuenta.value || null,
+    Contrasena: Contrasena.value || null,
+    Factura: Factura.value || null,
+    Fecha: Fecha.value || null,
+    Proveedor: Proveedor.value || null,
+    Cubo: Cubo.value || null,
+    CableCarga: CableCarga.value || null,
+    PlumaTactil: PlumaTactil.value || null,
+    sucursal_id: Number(sucursalId),
+  };
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } else {
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  cargar();
+};
+
+cargar();
+</script>
+
+</body>
+</html>

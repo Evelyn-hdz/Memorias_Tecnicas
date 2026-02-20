@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Matriz de Segmentación</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    :root { --primary:#2563eb; --secondary:#64748b; --danger:#dc2626; --bg:#f8fafc; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); margin: 0; padding: 20px; color:#1e293b; }
+    .card { background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 10px rgba(0,0,0,.08); margin-bottom:20px; }
+    h2 { margin:0 0 15px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    form { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { font-weight:600; color:#475569; font-size: .9rem; }
+    input, textarea { width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size: 14px; }
+    textarea { min-height: 80px; resize: vertical; }
+    .actions { grid-column: 1 / -1; display:flex; gap: 10px; }
+    .btn { padding:10px 16px; border:none; border-radius:8px; font-weight:600; cursor:pointer; }
+    .btn-primary { background: var(--primary); color:#fff; }
+    .btn-danger { background: var(--danger); color:#fff; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding:10px; border-bottom:1px solid #e2e8f0; }
+    th { background:#f1f5f9; }
+    a.btn-link { color: var(--primary); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+
+<body>
+
+<button onclick="history.back()">⬅ Regresar</button>
+
+<div class="card">
+  <h2 id="formTitle">Registro de Matriz de Segmentación</h2>
+
+  <form id="matrizForm" enctype="multipart/form-data">
+    <input type="hidden" id="editId" />
+
+    <div>
+      <label>Nombre de la Matriz</label>
+      <input type="text" id="Nombre_matriz" name="Nombre_matriz" required />
+    </div>
+
+    <div style="grid-column: 1 / -1;">
+      <label>Descripción</label>
+      <textarea id="Descripcion" name="Descripcion"></textarea>
+    </div>
+
+    <div>
+      <label>Manual PDF</label>
+      <input type="file" id="manual" name="manual" accept="application/pdf" />
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Matrices de Segmentación</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Matriz</th>
+        <th>Versión</th>
+        <th>Actualización</th>
+        <th>Manual</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tablaMatriz"></tbody>
+  </table>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3000/diagramas/matriz_segmentacion';
+const sucursalId = localStorage.getItem('sucursal_id');
+
+if (!sucursalId) {
+  alert("No hay sucursal seleccionada");
+  window.location.href = "../../Login/modulos/diagramas.html";
+}
+
+const form = document.getElementById('matrizForm');
+const tablaBody = document.getElementById('tablaMatriz');
+const editIdInput = document.getElementById('editId');
+
+async function cargar() {
+  // Llama con query param (mejor que traer todo y filtrar en cliente)
+  const resp = await fetch(`${API_URL}?sucursal_id=${sucursalId}`);
+  const data = await resp.json();
+
+  tablaBody.innerHTML = '';
+  data.forEach(e => {
+    const fecha = e.fechaActualizacion ? new Date(e.fechaActualizacion) : null;
+    const fechaStr = fecha ? fecha.toLocaleString() : '-';
+    const manualLink = e.manual ? `<a class="btn-link" href="${API_URL}/${e.id}/manual" target="_blank">Ver manual</a>` : '—';
+
+    tablaBody.innerHTML += `
+      <tr>
+        <td>${e.id}</td>
+        <td>${e.nombre}</td>
+        <td>${e.versionActual ?? '-'}</td>
+        <td>${fechaStr}</td>
+        <td>${manualLink}</td>
+        <td>
+          <button onclick="editar(${e.id})">✏️</button>
+          <button onclick="eliminar(${e.id})">🗑️</button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function editar(id) {
+  fetch(`${API_URL}/${id}`)
+    .then(r => r.json())
+    .then(e => {
+      editIdInput.value = e.id;
+      Nombre_matriz.value = e.nombre || '';
+      Descripcion.value = e.descripcion || '';
+      // el manual se vuelve a subir solo si se desea
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar?")) return;
+  await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  cargar();
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(form);
+  formData.append('sucursal_id', sucursalId);
+
+  const id = editIdInput.value;
+
+  if (id) {
+    await fetch(`${API_URL}/${id}`, { method: 'PATCH', body: formData });
+  } else {
+    await fetch(API_URL, { method: 'POST', body: formData });
+  }
+
+  form.reset();
+  editIdInput.value = '';
+  cargar();
+};
+
+cargar();
+</script>
+
+</body>
+</html>

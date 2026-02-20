@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Menú Sucursales</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      margin: 0;
+    }
+
+    header {
+      background: #1e293b;
+      padding: 15px;
+      text-align: center;
+      font-size: 22px;
+      position: relative;
+    }
+
+    .btn-regresar {
+      position: absolute;
+      left: 15px;
+      top: 12px;
+      background: #22c55e;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .container {
+      padding: 30px;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .card {
+      background: #1e293b;
+      width: 220px;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .card:hover {
+      background: #2563eb;
+      transform: scale(1.05);
+    }
+
+    .card h3 {
+      margin: 0;
+    }
+
+    .add-card {
+      background: #16a34a;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="btn-regresar" onclick="location.href='../empresas/menu-empresas.html'">⬅ Regresar</button>
+  <span id="empresa"></span>
+</header>
+
+<div class="container" id="sucursales"></div>
+
+<script>
+const API_URL = 'http://localhost:3000/sucursales';
+const empresaId = localStorage.getItem('empresa_id');
+const empresaNombre = localStorage.getItem('empresa_nombre');
+
+document.getElementById('empresa').innerText = 'Empresa: ' + empresaNombre;
+
+async function cargarSucursales() {
+  const res = await fetch(`${API_URL}/empresa/${empresaId}`);
+  const data = await res.json();
+
+  const cont = document.getElementById('sucursales');
+  cont.innerHTML = '';
+
+  data.forEach(s => {
+    cont.innerHTML += `
+      <div class="card" onclick="seleccionarSucursal(${s.id}, '${s.nombre}')">
+        <h3>${s.nombre}</h3>
+        <p>${s.direccion}</p>
+      </div>
+    `;
+  });
+
+  cont.innerHTML += `
+    <div class="card add-card" onclick="location.href='sucursales.html'">
+      <h3>+ Agregar Sucursal</h3>
+    </div>
+  `;
+}
+
+function seleccionarSucursal(id, nombre) {
+  localStorage.setItem('sucursal_id', id);
+  localStorage.setItem('sucursal_nombre', nombre);
+
+  // 👉 REDIRIGIR AL MENÚ DE MÓDULOS
+  window.location.href = "../modulos/menu-modulos.html";
+}
+
+cargarSucursales();
+</script>
+
+</body>
+</html>

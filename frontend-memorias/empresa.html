@@ -1,0 +1,36 @@
+<h2>Empresas</h2>
+<input id="nombre" placeholder="Nombre empresa">
+<button onclick="crear()">Crear</button>
+
+<ul id="lista"></ul>
+
+<script>
+async function cargar() {
+  const res = await fetch('http://localhost:3000/empresas');
+  const data = await res.json();
+  lista.innerHTML = '';
+  data.forEach(e => {
+    lista.innerHTML += `
+      <li>
+        ${e.nombre}
+        <button onclick="ir(${e.id})">Entrar</button>
+      </li>`;
+  });
+}
+
+function ir(id){
+  localStorage.setItem('empresa_id', id);
+  window.location = 'sucursales.html';
+}
+
+async function crear(){
+  const nombre = document.getElementById('nombre').value;
+  await fetch('http://localhost:3000/empresas',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({nombre})
+  });
+  cargar();
+}
+cargar();
+</script>
